@@ -116,11 +116,11 @@ $('rule-dock').addEventListener('focusout', event => { if (!$('rule-dock').conta
 let turning = false;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function act(action, replaceCard = false) {
+async function act(action, replaceCard = false, immediate = false) {
   if (turning) return;
   turning = true;
-  $('rule-dock').classList.add('turning');
-  $('rule-dock').inert = true;
+  $('rule-dock').classList.toggle('turning', !immediate);
+  $('rule-dock').inert = !immediate;
   inspectRule(null);
   const controls = ['primary', 'card-tap', 'hide', 'skip'];
   for (const id of controls) $(id).disabled = true;
@@ -133,7 +133,7 @@ async function act(action, replaceCard = false) {
     action();
     if (document.hidden && game.state.phase === 'word') game.state.hidden = true;
     render();
-    await pause(reducedMotion.matches ? 100 : 320);
+    if (!immediate) await pause(reducedMotion.matches ? 100 : 320);
   } finally {
     $('rule-dock').classList.remove('turning');
     $('rule-dock').inert = false;
@@ -145,7 +145,7 @@ async function act(action, replaceCard = false) {
 function primaryAction() { return act(() => {
   if (game.state.phase === 'word') game.pass();
   else { game.draw(settings.chance, settings.rules); playTone(game.state.phase === 'rule'); }
-}, game.state.phase === 'rule'); }
+}, false, game.state.phase === 'rule'); }
 $('primary').addEventListener('click', primaryAction);
 $('skip').addEventListener('click', () => act(() => { game.skip(); playTone(); }, true));
 $('hide').addEventListener('click', () => act(() => game.toggleHidden()));
