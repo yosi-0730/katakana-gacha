@@ -116,16 +116,28 @@ $('rule-dock').addEventListener('focusout', event => { if (!$('rule-dock').conta
 let turning = false;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function act(action, replaceCard = false, immediate = false) {
+async function act(action, replaceCard = false, peelCard = false) {
   if (turning) return;
   turning = true;
-  $('rule-dock').classList.toggle('turning', !immediate);
-  $('rule-dock').inert = !immediate;
+  $('rule-dock').classList.add('turning');
+  $('rule-dock').inert = true;
   inspectRule(null);
   const controls = ['primary', 'card-tap', 'hide', 'skip'];
   for (const id of controls) $(id).disabled = true;
   $('search-word').classList.add('busy');
+  let outgoing;
   try {
+    if (peelCard && !reducedMotion.matches) {
+      const card = $('card');
+      outgoing = card.cloneNode(true);
+      outgoing.removeAttribute('id');
+      outgoing.removeAttribute('aria-live');
+      outgoing.setAttribute('aria-hidden', 'true');
+      outgoing.inert = true;
+      outgoing.className = 'card rule rule-outgoing';
+      outgoing.style.padding = getComputedStyle(card).padding;
+      $('card-flipper').parentElement.append(outgoing);
+    }
     if (replaceCard && $('card-flipper').classList.contains('face-up')) {
       $('card-flipper').classList.remove('face-up');
       await pause(reducedMotion.matches ? 0 : 280);
@@ -133,12 +145,17 @@ async function act(action, replaceCard = false, immediate = false) {
     action();
     if (document.hidden && game.state.phase === 'word') game.state.hidden = true;
     render();
-    if (immediate && !reducedMotion.matches) {
-      await $('card').animate([{ opacity: .35 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }).finished;
-    } else if (!immediate) {
+    if (outgoing) {
+      await outgoing.animate([
+        { transform: 'rotateY(0deg)', opacity: 1 },
+        { transform: 'rotateY(-85deg)', opacity: 1, offset: .85 },
+        { transform: 'rotateY(-105deg)', opacity: 0 },
+      ], { duration: 340, easing: 'cubic-bezier(.3,.65,.3,1)', fill: 'forwards' }).finished;
+    } else if (!peelCard) {
       await pause(reducedMotion.matches ? 100 : 320);
     }
   } finally {
+    outgoing?.remove();
     $('rule-dock').classList.remove('turning');
     $('rule-dock').inert = false;
     for (const id of controls) $(id).disabled = false;
