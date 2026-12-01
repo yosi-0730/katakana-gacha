@@ -36,19 +36,24 @@ function playTone(rule = false) {
   } catch { /* 音が使えない環境でもゲームを続ける。 */ }
 }
 
-function render(animate = false) {
+function render() {
   const { phase, round, word, rule, active, hidden } = game.state;
   const card = $('card');
-  card.className = `card ${hidden ? 'covered' : phase}`;
+  card.className = `card card-front ${hidden ? 'covered' : phase}`;
+  const faceUp = phase !== 'ready' && !hidden;
+  $('card-flipper').classList.toggle('face-up', faceUp);
+  card.setAttribute('aria-hidden', String(!faceUp));
+  $('back-hint').textContent = hidden ? 'タップでお題を見る' : 'タップしてめくる';
+  $('card-tap').setAttribute('aria-label', phase === 'word' ? (hidden ? 'お題を見る' : 'お題を隠す') : phase === 'rule' ? 'もう一枚めくる' : 'カードをめくる');
   if (phase === 'ready') {
-    card.innerHTML = `<span class="eyebrow">ことばの、お題くじ。</span><h1>それ、<br><span class="speech">なんて言う？</span></h1><div class="seal">引く。伝える。次の人へ。</div>`;
+    card.innerHTML = '';
   } else if (phase === 'rule') {
     const selected = rules.find(item => item.id === rule);
-    card.innerHTML = `<span class="eyebrow">追加ルール！</span><div><div class="rule-symbol" aria-hidden="true">${selected.mark}</div><h1>${selected.title}</h1><p>${selected.detail}</p></div><div class="seal">このしばりを付けて、もう一枚。</div>`;
+    card.innerHTML = `<span class="eyebrow">しばり</span><div class="card-content"><div class="rule-symbol" aria-hidden="true">${selected.mark}</div><h1>${selected.title}</h1><p>${selected.detail}</p></div>`;
   } else if (hidden) {
-    card.innerHTML = '<span class="eyebrow">お題を隠しています</span><h1>ひみつ。</h1><div class="seal">説明を続けてね。</div>';
+    card.innerHTML = '';
   } else {
-    card.innerHTML = `<span class="eyebrow">このことば、どう伝える？</span><h1>${word}</h1><div class="seal">答える人には見せないでね。</div>`;
+    card.innerHTML = `<span class="eyebrow">お題</span><div class="card-content"><h1>${word}</h1></div>`;
   }
   $('round').textContent = `${round} 人目`;
   $('rule-count').textContent = active.length ? `追加 ${active.length} 枚` : '';
@@ -56,31 +61,55 @@ function render(animate = false) {
   const silentConflict = active.includes('silent') && active.some(id => !['silent', 'hand'].includes(id));
   $('conflict').hidden = !silentConflict;
   $('conflict').textContent = active.includes('rap') ? '声は出さず、拍子に乗った身振りで。発話のしばりはお休み。' : '声は出さず、身振りで。発話のしばりはお休み。';
-  $('primary').innerHTML = phase === 'word' ? '次の人へ <span aria-hidden="true">→</span>' : phase === 'rule' ? 'もう一枚引く <span aria-hidden="true">↗</span>' : 'カードを引く <span aria-hidden="true">↗</span>';
+  $('chance-note').textContent = `追加カード ${settings.rules.length ? Math.round(settings.chance * 100) : 0}%`;
+  $('primary').innerHTML = phase === 'word' ? '次の人へ <span aria-hidden="true">→</span>' : phase === 'rule' ? 'もう一枚めくる <span aria-hidden="true">↗</span>' : 'カードをめくる <span aria-hidden="true">↗</span>';
   $('secondary').hidden = phase !== 'word';
   $('hide').textContent = hidden ? 'お題を見る' : 'お題を隠す';
-  $('hint').textContent = phase === 'word' ? '当たったら、画面を伏せて次の人へ。' : phase === 'rule' ? 'しばりは重なる。どこまでいける？' : round === 1 ? '説明する人だけ、画面を見てね。' : 'しばりを解除しました。スマホを次の人へ。';
-  if (animate) {
-    card.classList.remove('pop');
-    void card.offsetWidth;
-    card.classList.add('pop');
+  const search = $('search-word');
+  if (phase === 'word' && !hidden) {
+    search.href = `https://www.google.com/search?q=${encodeURIComponent(`${word} 意味`)}`;
+    search.removeAttribute('aria-disabled');
+    search.removeAttribute('tabindex');
+  } else {
+    search.removeAttribute('href');
+    search.setAttribute('aria-disabled', 'true');
+    search.tabIndex = -1;
   }
 }
 
-// タップの連打で、表示したばかりのお題が消えるのを防ぐ。
-let lockedUntil = 0;
-function act(action) {
-  if (performance.now() < lockedUntil) return;
-  lockedUntil = performance.now() + 350;
-  action();
+let turning = false;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function act(action, replaceCard = false) {
+  if (turning) return;
+  turning = true;
+  const controls = ['primary', 'card-tap', 'hide', 'skip'];
+  for (const id of controls) $(id).disabled = true;
+  $('search-word').classList.add('busy');
+  try {
+    if (replaceCard && $('card-flipper').classList.contains('face-up')) {
+      $('card-flipper').classList.remove('face-up');
+      await pause(reducedMotion.matches ? 0 : 280);
+    }
+    action();
+    if (document.hidden && game.state.phase === 'word') game.state.hidden = true;
+    render();
+    await pause(reducedMotion.matches ? 100 : 320);
+  } finally {
+    for (const id of controls) $(id).disabled = false;
+    $('search-word').classList.remove('busy');
+    turning = false;
+  }
 }
-$('primary').addEventListener('click', () => act(() => {
+function primaryAction() { return act(() => {
   if (game.state.phase === 'word') game.pass();
   else { game.draw(settings.chance, settings.rules); playTone(game.state.phase === 'rule'); }
-  render(true);
-}));
-$('skip').addEventListener('click', () => act(() => { game.skip(); playTone(); render(true); }));
-$('hide').addEventListener('click', () => { game.toggleHidden(); render(); });
+}, game.state.phase === 'rule'); }
+$('primary').addEventListener('click', primaryAction);
+$('skip').addEventListener('click', () => act(() => { game.skip(); playTone(); }, true));
+$('hide').addEventListener('click', () => act(() => game.toggleHidden()));
+$('card-tap').addEventListener('click', () => game.state.phase === 'word' ? act(() => game.toggleHidden()) : primaryAction());
+$('search-word').addEventListener('click', event => { if (turning || !event.currentTarget.hasAttribute('href')) event.preventDefault(); });
 
 for (const name of ['help', 'settings']) {
   const dialog = $(`${name}-dialog`);
@@ -155,6 +184,7 @@ function saveSettings() {
   settings.sound = $('sound').checked;
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); }
   catch { $('storage-note').hidden = false; }
+  render();
 }
 $('chance').addEventListener('change', saveSettings);
 $('sound').addEventListener('change', () => { saveSettings(); playTone(); });

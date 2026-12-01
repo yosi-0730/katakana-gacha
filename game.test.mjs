@@ -143,3 +143,30 @@ test('％変更は指定値を保持し、チェック済みだけで合計100%�
   assert.deepEqual(percentages([1, 1, 1, 0, 0]), [33.4, 33.3, 33.3, 0, 0]);
   assert.equal(percentages([1, 1, 1, 0, 0]).reduce((sum, value) => sum + Math.round(value * 10), 0), 1000);
 });
+
+test('追加カードが4連続したあとも判定境界は10%のまま', () => {
+  const values = [0.09, 0, 0.09, 0, 0.09, 0, 0.09, 0, 0.1];
+  const game = createGame(() => values.shift() ?? .5);
+  for (let i = 0; i < 4; i++) { game.draw(); assert.equal(game.state.phase, 'rule'); }
+  assert.equal(game.state.active.length, 4);
+  game.draw();
+  assert.equal(game.state.phase, 'word');
+});
+
+test('10万回の抽選で、追加カード直後も約10%になる', t => {
+  let seed = 35019;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const game = createGame(random);
+  let count = 0, afterRule = 0, repeatedRule = 0, previousRule = false;
+  for (let i = 0; i < 100000; i++) {
+    game.draw();
+    const isRule = game.state.phase === 'rule';
+    if (isRule) count++;
+    if (previousRule) { afterRule++; if (isRule) repeatedRule++; }
+    previousRule = isRule;
+    if (!isRule) game.pass();
+  }
+  assert.ok(Math.abs(count / 100000 - .1) < .005);
+  assert.ok(Math.abs(repeatedRule / afterRule - .1) < .015);
+  t.diagnostic(`全体 ${(count / 1000).toFixed(2)}%、追加カード直後 ${(repeatedRule / afterRule * 100).toFixed(2)}%`);
+});
