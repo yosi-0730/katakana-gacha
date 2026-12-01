@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, activeRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
+import { createGame, activeRules, eligibleRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { words, vocabulary, rules } from './data.mjs';
 
 test('追加カードが重なり、お題を変えても維持し、次の人で全解除する', () => {
   const values = [0, 0, 0, .12, 0, 0];
   const game = createGame(() => values.shift() ?? .9);
   game.draw(.3); game.draw(.3); game.draw(.3);
-  assert.deepEqual(game.state.active, ['rap', 'dakuten', 'rap']);
-  assert.equal(activeRules(game.state.active)[0].count, 2);
+  assert.deepEqual(game.state.active, ['rap', 'dakuten', 'words']);
+  assert.equal(activeRules(game.state.active)[0].count, 1);
   game.draw(0);
   assert.equal(game.state.phase, 'word');
   const original = game.state.word;
@@ -40,13 +40,13 @@ test('選択したルールだけが出て、全解除ならお題になる', ()
   game.draw(1, []);
   assert.equal(game.state.phase, 'word');
   assert.deepEqual(game.state.active, ['kanji']);
-  assert.equal(rules.length, 9);
+  assert.equal(rules.length, 8);
 });
 
 test('選んだ語彙だけを一巡し、途中変更でもしばりを保つ', () => {
   const game = createGame(() => .5);
   game.setDifficulty('custom', [0, 0, 0, 100, 0]);
-  game.draw(1, ['hand']);
+  game.draw(1, ['dakuten']);
   game.draw(0);
   const expected = vocabulary.filter(item => item.level === 4).map(item => item.word);
   const seen = [];
@@ -58,7 +58,7 @@ test('選んだ語彙だけを一巡し、途中変更でもしばりを保つ',
   assert.equal(game.state.word, previous);
   game.skip();
   assert.equal(vocabulary.find(item => item.word === game.state.word).level, 1);
-  assert.deepEqual(game.state.active, ['hand']);
+  assert.deepEqual(game.state.active, ['dakuten']);
 });
 
 test('全語彙が初期設定で、不正な割合を受け付けない', () => {
@@ -153,20 +153,46 @@ test('追加カードが4連続したあとも判定境界は10%のまま', () =
   assert.equal(game.state.phase, 'word');
 });
 
-test('10万回の抽選で、追加カード直後も約10%になる', t => {
+test('候補がある抽選では、追加カード直後も約10%になる', t => {
   let seed = 35019;
   const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const game = createGame(random);
   let count = 0, afterRule = 0, repeatedRule = 0, previousRule = false;
   for (let i = 0; i < 100000; i++) {
+    const eligible = eligibleRules(game.state.active).length > 0;
     game.draw();
     const isRule = game.state.phase === 'rule';
     if (isRule) count++;
-    if (previousRule) { afterRule++; if (isRule) repeatedRule++; }
+    if (previousRule && eligible) { afterRule++; if (isRule) repeatedRule++; }
     previousRule = isRule;
     if (!isRule) game.pass();
   }
   assert.ok(Math.abs(count / 100000 - .1) < .005);
   assert.ok(Math.abs(repeatedRule / afterRule - .1) < .015);
   t.diagnostic(`全体 ${(count / 1000).toFixed(2)}%、追加カード直後 ${(repeatedRule / afterRule * 100).toFixed(2)}%`);
+});
+
+test('無言・重複・単語だけと漢字だけは、引く順序に関係なく重ならない', () => {
+  const pairs = rules.map(rule => [rule.id, rule.id]);
+  for (const rule of rules) if (rule.id !== 'silent') pairs.push(['silent', rule.id]);
+  pairs.push(['words', 'kanji']);
+  for (const pair of pairs) for (const [first, second] of [pair, [...pair].reverse()]) {
+    const game = createGame(() => 0);
+    game.draw(1, [first]);
+    game.draw(1, [second]);
+    assert.equal(game.state.phase, 'word', `${first} + ${second}`);
+    assert.deepEqual(game.state.active, [first]);
+    game.pass();
+    game.draw(1, [second]);
+    assert.deepEqual(game.state.active, [second]);
+  }
+  assert.ok(!rules.some(rule => rule.id === 'hand'));
+});
+
+test('有効なしばりは重なり、候補が尽きたら必ずお題を引く', () => {
+  const game = createGame(() => 0);
+  for (const id of ['rap', 'dakuten', 'kanji', 'three']) game.draw(1, [id]);
+  assert.deepEqual(game.state.active, ['rap', 'dakuten', 'kanji', 'three']);
+  game.draw(1, ['rap', 'dakuten', 'kanji', 'three', 'words', 'silent']);
+  assert.equal(game.state.phase, 'word');
 });

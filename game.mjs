@@ -37,6 +37,13 @@ export function changePercentage(weights, enabled, index, value) {
   return result;
 }
 
+export function eligibleRules(active, enabled = defaultSettings.rules) {
+  return rules.filter(rule => enabled.includes(rule.id) && active.every(id =>
+    id !== rule.id && id !== 'silent' && rule.id !== 'silent' &&
+    !([id, rule.id].includes('words') && [id, rule.id].includes('kanji'))
+  ));
+}
+
 export function createGame(random = Math.random) {
   let bag = [];
   let lastWord;
@@ -88,7 +95,7 @@ export function createGame(random = Math.random) {
     draw(chance = defaultSettings.chance, enabled = defaultSettings.rules) {
       if (state.phase === 'word') return false;
       state.hidden = false;
-      const available = rules.filter(rule => enabled.includes(rule.id));
+      const available = eligibleRules(state.active, enabled);
       if (available.length && random() < chance) {
         const rule = available[Math.floor(random() * available.length)];
         state.active.push(rule.id);

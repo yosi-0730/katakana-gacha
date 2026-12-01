@@ -1,4 +1,4 @@
-import { createGame, activeRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
+import { createGame, eligibleRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { rules, levels, vocabulary } from './data.mjs';
 
 const $ = id => document.getElementById(id);
@@ -56,12 +56,14 @@ function render() {
     card.innerHTML = `<span class="eyebrow">お題</span><div class="card-content"><h1>${word}</h1></div>`;
   }
   $('round').textContent = `${round} 人目`;
-  $('rule-count').textContent = active.length ? `追加 ${active.length} 枚` : '';
-  $('active-rules').innerHTML = active.length ? activeRules(active).map(item => `<div class="chip added"><em aria-hidden="true">${item.mark}</em>${item.title}${item.count > 1 ? `<strong>× ${item.count}</strong>` : ''}</div>`).join('') : '<span class="no-rules">なし</span>';
-  const silentConflict = active.includes('silent') && active.some(id => !['silent', 'hand'].includes(id));
-  $('conflict').hidden = !silentConflict;
-  $('conflict').textContent = active.includes('rap') ? '声は出さず、拍子に乗った身振りで。発話のしばりはお休み。' : '声は出さず、身振りで。発話のしばりはお休み。';
-  $('chance-note').textContent = `追加カード ${settings.rules.length ? Math.round(settings.chance * 100) : 0}%`;
+  for (const item of rules) {
+    const icon = $(`rule-${item.id}`);
+    const on = active.includes(item.id);
+    icon.classList.toggle('lit', on);
+    icon.classList.toggle('excluded', !settings.rules.includes(item.id) && !on);
+    icon.setAttribute('aria-label', `${item.title}：${on ? '適用中' : '未適用'}`);
+  }
+  $('chance-note').textContent = `追加カード ${eligibleRules(active, settings.rules).length ? Math.round(settings.chance * 100) : 0}%`;
   $('primary').innerHTML = phase === 'word' ? '次の人へ <span aria-hidden="true">→</span>' : phase === 'rule' ? 'もう一枚めくる <span aria-hidden="true">↗</span>' : 'カードをめくる <span aria-hidden="true">↗</span>';
   $('secondary').classList.toggle('unavailable', phase !== 'word');
   $('secondary').inert = phase !== 'word';
@@ -78,12 +80,38 @@ function render() {
   }
 }
 
+const ruleBar = $('rule-icons');
+ruleBar.innerHTML = rules.map(item => `<button id="rule-${item.id}" class="rule-icon" type="button" aria-expanded="false" aria-controls="rule-detail" data-rule="${item.id}"><span aria-hidden="true">${item.mark}</span></button>`).join('');
+let inspectedRule = null;
+function inspectRule(id) {
+  inspectedRule = id;
+  for (const button of ruleBar.querySelectorAll('button')) button.setAttribute('aria-expanded', String(button.dataset.rule === id));
+  $('rule-detail').hidden = !id;
+  if (id) {
+    const item = rules.find(rule => rule.id === id);
+    $('rule-detail').innerHTML = `<b>${item.title}</b><p>${item.detail}</p>`;
+  }
+}
+ruleBar.addEventListener('click', event => {
+  const button = event.target.closest('[data-rule]');
+  if (button) inspectRule(inspectedRule === button.dataset.rule ? null : button.dataset.rule);
+});
+ruleBar.addEventListener('pointerover', event => {
+  const button = event.target.closest('[data-rule]');
+  if (event.pointerType === 'mouse' && button) inspectRule(button.dataset.rule);
+});
+$('rule-dock').addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') inspectRule(null); });
+ruleBar.addEventListener('keydown', event => { if (event.key === 'Escape') inspectRule(null); });
+document.addEventListener('click', event => { if (!event.target.closest('#rule-dock')) inspectRule(null); });
+$('rule-dock').addEventListener('focusout', event => { if (!$('rule-dock').contains(event.relatedTarget)) inspectRule(null); });
+
 let turning = false;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function act(action, replaceCard = false) {
   if (turning) return;
   turning = true;
+  inspectRule(null);
   const controls = ['primary', 'card-tap', 'hide', 'skip'];
   for (const id of controls) $(id).disabled = true;
   $('search-word').classList.add('busy');
