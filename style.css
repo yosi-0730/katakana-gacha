@@ -28,6 +28,8 @@ details{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bott
 .rule-outgoing{position:absolute;inset:0;z-index:4;width:100%;height:100%;min-height:0;transform-origin:left center;backface-visibility:hidden;pointer-events:none}
 .rule-icon{position:relative;flex:0 0 44px;height:44px;padding:3px;border:1px solid transparent;border-radius:8px;background:transparent;transition:background .2s,box-shadow .2s}
 .rule-art{display:block;aspect-ratio:1;background-image:url('./assets/rule-icons.png');background-size:400% 200%;background-position:var(--icon-x) var(--icon-y);border-radius:6px}
+.rule-art.rule-illustration{background-image:url('./assets/new-rule-icons.png');background-repeat:no-repeat}
+.option>.rule-art.rule-illustration{height:auto;align-self:flex-start}
 .rule-art.rule-mark{display:grid;place-items:center;background:#fff8d1;color:var(--ink);font-size:14px;font-weight:900;letter-spacing:-.06em;border:1px solid #b78825}
 .card.rule .rule-mark.rule-symbol{font-size:22px}
 .rule-icon .rule-art{width:100%;max-width:32px;margin:auto;filter:grayscale(1);opacity:.62;transition:filter .2s,opacity .2s}
