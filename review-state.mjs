@@ -1,4 +1,4 @@
-export const addedWords = new Set(['ラザニア', 'マカロニ', 'バージョン', 'アップデート']);
+export const addedWords = new Set(['ラザニア', 'マカロニ', 'バージョン', 'アップデート', 'ミスト']);
 
 export function readExcluded(raw, vocabulary) {
   if (raw === null) return new Set();

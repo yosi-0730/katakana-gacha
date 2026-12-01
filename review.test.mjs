@@ -17,6 +17,6 @@ test('export includes all exclusions regardless of the displayed filter', () => 
   assert.match(result, /バナナ/);
   assert.deepEqual(readExcluded(JSON.stringify([...excluded]), vocabulary), excluded);
 });
-test('the four requested additions occur once each', () => {
+test('the requested additions occur once each', () => {
   for (const word of addedWords) assert.equal(vocabulary.filter(item => item.word === word).length, 1);
 });
