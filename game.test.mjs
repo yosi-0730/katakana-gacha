@@ -20,7 +20,7 @@ test('追加カードが重なり、お題を変えても維持し、次の人�
   assert.equal(game.state.hidden, false);
   assert.equal(game.state.active.length, 3);
   game.pass();
-  assert.deepEqual(game.state, { phase: 'ready', round: 2, word: null, rule: null, active: [], hidden: false });
+  assert.deepEqual(game.state, { phase: 'ready', round: 2, wordCount: 2, word: null, rule: null, active: [], hidden: false });
 });
 
 test('初期確率は10%で、境界未満だけが追加カードになる', () => {
@@ -195,4 +195,22 @@ test('有効なしばりは重なり、候補が尽きたら必ずお題を引�
   assert.deepEqual(game.state.active, ['rap', 'dakuten', 'kanji', 'three']);
   game.draw(1, ['rap', 'dakuten', 'kanji', 'three', 'words', 'silent']);
   assert.equal(game.state.phase, 'word');
+});
+
+test('お題だけを数え、しばりや次の人では語数を増やさない', () => {
+  const game = createGame(() => 0);
+  assert.equal(game.state.wordCount, 0);
+  game.draw(1, ['rap']);
+  assert.equal(game.state.wordCount, 0);
+  game.draw(0);
+  assert.equal(game.state.wordCount, 1);
+  game.toggleHidden();
+  assert.equal(game.state.wordCount, 1);
+  game.skip();
+  assert.equal(game.state.wordCount, 2);
+  game.pass();
+  assert.equal(game.state.wordCount, 2);
+  game.draw(0);
+  assert.equal(game.state.wordCount, 3);
+  assert.equal(defaultSettings.showLevel, false);
 });

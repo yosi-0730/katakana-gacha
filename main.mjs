@@ -8,6 +8,7 @@ const storageKey = 'katakana-gacha:settings:v2';
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if ([0, 0.1, 0.2, 0.3, 0.5].includes(saved?.chance)) settings.chance = saved.chance;
+  if (typeof saved?.showLevel === 'boolean') settings.showLevel = saved.showLevel;
   if (typeof saved?.sound === 'boolean') settings.sound = saved.sound;
   if (saved && difficultyWeights(saved.difficulty, saved.weights)) {
     settings.difficulty = saved.difficulty;
@@ -37,7 +38,7 @@ function playTone(rule = false) {
 }
 
 function render() {
-  const { phase, round, word, rule, active, hidden } = game.state;
+  const { phase, wordCount, word, rule, active, hidden } = game.state;
   const card = $('card');
   card.className = `card card-front ${hidden ? 'covered' : phase}`;
   const faceUp = phase !== 'ready' && !hidden;
@@ -49,13 +50,14 @@ function render() {
     card.innerHTML = '';
   } else if (phase === 'rule') {
     const selected = rules.find(item => item.id === rule);
-    card.innerHTML = `<span class="eyebrow">しばり</span><div class="card-content"><div class="rule-symbol" aria-hidden="true">${selected.mark}</div><h1>${selected.title}</h1><p>${selected.detail}</p></div>`;
+    card.innerHTML = `<span class="eyebrow">しばり</span><div class="card-content"><div class="rule-symbol rule-art" style="${ruleArtStyle(selected.id)}" aria-hidden="true"></div><h1>${selected.title}</h1><p>${selected.detail}</p></div>`;
   } else if (hidden) {
     card.innerHTML = '';
   } else {
-    card.innerHTML = `<span class="eyebrow">お題</span><div class="card-content"><h1>${word}</h1></div>`;
+    const level = vocabulary.find(item => item.word === word).level;
+    card.innerHTML = `<span class="eyebrow">お題${settings.showLevel ? ` · Lv${level}` : ''}</span><div class="card-content"><h1>${word}</h1></div>`;
   }
-  $('round').textContent = `${round} 人目`;
+  $('word-count').textContent = `${wordCount} 語目`;
   for (const item of rules) {
     const icon = $(`rule-${item.id}`);
     const on = active.includes(item.id);
@@ -80,8 +82,12 @@ function render() {
   }
 }
 
+function ruleArtStyle(id) {
+  const index = rules.findIndex(item => item.id === id);
+  return `--icon-x:${index % 4 / 3 * 100}%;--icon-y:${Math.floor(index / 4) * 100}%`;
+}
 const ruleBar = $('rule-icons');
-ruleBar.innerHTML = rules.map(item => `<button id="rule-${item.id}" class="rule-icon" type="button" aria-expanded="false" aria-controls="rule-detail" data-rule="${item.id}"><span aria-hidden="true">${item.mark}</span></button>`).join('');
+ruleBar.innerHTML = rules.map(item => `<button id="rule-${item.id}" class="rule-icon" type="button" aria-expanded="false" aria-controls="rule-detail" data-rule="${item.id}"><span class="rule-art" style="${ruleArtStyle(item.id)}" aria-hidden="true"></span></button>`).join('');
 let inspectedRule = null;
 function inspectRule(id) {
   inspectedRule = id;
@@ -148,6 +154,7 @@ for (const name of ['help', 'settings']) {
 }
 $('chance').value = String(settings.chance);
 $('sound').checked = settings.sound;
+$('show-level').checked = settings.showLevel;
 $('difficulty').value = settings.difficulty;
 $('level-options').innerHTML = levels.map(level => `<div class="weight-row"><input id="include-${level.id}" name="include-level" type="checkbox" aria-label="レベル${level.id}を含める"><label for="include-${level.id}"><b>Lv${level.id} ${level.title}</b><small>${level.example}</small></label><input id="weight-${level.id}" name="weight" aria-label="レベル${level.id}の出現率（％）" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span aria-hidden="true">%</span></div>`).join('');
 $('rule-options').innerHTML = rules.map(rule => `<label class="option"><input type="checkbox" name="rule" value="${rule.id}" ${settings.rules.includes(rule.id) ? 'checked' : ''}><span><b>${rule.title}</b><small>${rule.detail}</small></span></label>`).join('');
@@ -211,11 +218,13 @@ $('rule-options').addEventListener('change', () => {
 function saveSettings() {
   settings.chance = Number($('chance').value);
   settings.sound = $('sound').checked;
+  settings.showLevel = $('show-level').checked;
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); }
   catch { $('storage-note').hidden = false; }
   render();
 }
 $('chance').addEventListener('change', saveSettings);
+$('show-level').addEventListener('change', saveSettings);
 $('sound').addEventListener('change', () => { saveSettings(); playTone(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game.state.phase === 'word') { game.state.hidden = true; render(); }

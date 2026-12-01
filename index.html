@@ -13,13 +13,13 @@
 <body>
   <main class="game">
     <header><a class="brand" href="./" aria-label="カタカナ単語ガチャ ホーム">カタカナ<span>単語ガチャ</span></a><nav aria-label="メニュー"><button id="help" class="icon-button" aria-label="遊び方">?</button><button id="settings" class="icon-button" aria-label="設定">⚙</button></nav></header>
-    <div class="topline"><span id="round">1 人目</span><span>カタカナを使わずに伝えよう</span></div>
+    <div class="topline"><span id="word-count">0 語目</span><span>カタカナを使わずに伝えよう</span></div>
     <button id="level-summary" class="level-summary" aria-haspopup="dialog"></button>
     <section class="play-area" aria-label="引いたカード">
-      <div id="rule-dock" class="rule-dock"><div id="rule-icons" class="rule-icons" role="group" aria-label="しばり"></div><div id="rule-detail" class="rule-detail" hidden></div></div>
       <div class="card-stack">
+        <div id="rule-dock" class="rule-dock"><div id="rule-icons" class="rule-icons" role="group" aria-label="しばり"></div><div id="rule-detail" class="rule-detail" hidden></div></div>
         <div id="card-flipper" class="card-flipper">
-          <div class="card card-back" aria-hidden="true"><span class="back-corner">ア</span><div class="back-design"><span>カタカナ</span><strong>？</strong><span>単語ガチャ</span></div><span id="back-hint" class="back-hint">タップしてめくる</span><span class="back-corner bottom">ア</span></div>
+          <div class="card card-back" aria-hidden="true"><span class="back-corner rule-art" style="--icon-x:66.6667%;--icon-y:0%" aria-hidden="true"></span><div class="back-design"><span>カタカナ</span><strong>？</strong><span>単語ガチャ</span></div><span id="back-hint" class="back-hint">タップしてめくる</span><span class="back-corner bottom rule-art" style="--icon-x:33.3333%;--icon-y:100%" aria-hidden="true"></span></div>
           <article id="card" class="card ready card-front" aria-live="polite" aria-atomic="true"></article>
         </div>
         <button id="card-tap" class="card-tap" aria-label="カードをめくる"></button>
@@ -38,6 +38,7 @@
     </details>
     <label class="field" for="chance">追加カードの出やすさ<select id="chance"><option value="0">なし</option><option value="0.1">ふつう · 10%</option><option value="0.2">多め · 20%</option><option value="0.3">もっと多め · 30%</option><option value="0.5">半分 · 50%</option></select></label>
     <fieldset><legend>使う追加ルール</legend><div id="rule-options"></div><p>全部外すと、お題だけを引けます。すでに付いたしばりは「次の人へ」で解除します。</p></fieldset>
+    <label class="check"><input id="show-level" type="checkbox">お題に難易度を表示する</label>
     <label class="check"><input id="sound" type="checkbox">効果音を鳴らす</label><p>設定はこの端末に保存します。変更は次の抽選から反映されます。語彙レベルを変えると、お題の山札を作り直します。</p><p id="storage-note" hidden>この環境では設定を保存できません。この画面を開いている間は反映されます。</p>
   </dialog>
   <script type="module" src="./main.mjs"></script>

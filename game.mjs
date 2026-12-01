@@ -1,7 +1,7 @@
 import { rules, vocabulary } from './data.mjs';
 
 export const occasionalWeights = [40, 35, 20, 4, 1];
-export const defaultSettings = { chance: 0.1, sound: false, difficulty: 'all', enabledLevels: [true, true, true, true, true], weights: [...occasionalWeights], rules: rules.map(rule => rule.id) };
+export const defaultSettings = { chance: 0.1, sound: false, showLevel: false, difficulty: 'all', enabledLevels: [true, true, true, true, true], weights: [...occasionalWeights], rules: rules.map(rule => rule.id) };
 
 export function difficultyWeights(mode, custom, enabled = defaultSettings.enabledLevels) {
   if (!Array.isArray(enabled) || enabled.length !== 5 || enabled.some(value => typeof value !== 'boolean')) return null;
@@ -50,7 +50,7 @@ export function createGame(random = Math.random) {
   let mode = 'all';
   let weights = difficultyWeights(mode);
   let levelBags = new Map();
-  const state = { phase: 'ready', round: 1, word: null, rule: null, active: [], hidden: false };
+  const state = { phase: 'ready', round: 1, wordCount: 0, word: null, rule: null, active: [], hidden: false };
 
   function shuffled(pool) {
       const bag = pool.map(item => item.word);
@@ -76,6 +76,7 @@ export function createGame(random = Math.random) {
       if (!levelBags.get(level)?.length) levelBags.set(level, shuffled(vocabulary.filter(item => item.level === level)));
       lastWord = levelBags.get(level).pop();
     }
+    state.wordCount++;
     return lastWord;
   }
 
