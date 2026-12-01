@@ -63,7 +63,8 @@ function render() {
   $('conflict').textContent = active.includes('rap') ? '声は出さず、拍子に乗った身振りで。発話のしばりはお休み。' : '声は出さず、身振りで。発話のしばりはお休み。';
   $('chance-note').textContent = `追加カード ${settings.rules.length ? Math.round(settings.chance * 100) : 0}%`;
   $('primary').innerHTML = phase === 'word' ? '次の人へ <span aria-hidden="true">→</span>' : phase === 'rule' ? 'もう一枚めくる <span aria-hidden="true">↗</span>' : 'カードをめくる <span aria-hidden="true">↗</span>';
-  $('secondary').hidden = phase !== 'word';
+  $('secondary').classList.toggle('unavailable', phase !== 'word');
+  $('secondary').inert = phase !== 'word';
   $('hide').textContent = hidden ? 'お題を見る' : 'お題を隠す';
   const search = $('search-word');
   if (phase === 'word' && !hidden) {
