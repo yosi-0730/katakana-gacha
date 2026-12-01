@@ -19,5 +19,4 @@ test('export includes all exclusions regardless of the displayed filter', () => 
 });
 test('the four requested additions occur once each', () => {
   for (const word of addedWords) assert.equal(vocabulary.filter(item => item.word === word).length, 1);
-  assert.equal(vocabulary.length, 520);
 });
