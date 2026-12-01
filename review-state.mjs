@@ -1,4 +1,6 @@
-export const addedWords = new Set(['ラザニア', 'マカロニ', 'バージョン', 'アップデート', 'ミスト']);
+import { reviewedAdditions } from './data.mjs';
+
+export const addedWords = new Set(['ラザニア', 'マカロニ', 'バージョン', 'アップデート', 'ミスト', ...reviewedAdditions.map(item => item.word)]);
 
 export function readExcluded(raw, vocabulary) {
   if (raw === null) return new Set();
