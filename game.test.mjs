@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, activeRules, defaultSettings, difficultyWeights } from './game.mjs';
+import { createGame, activeRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { words, vocabulary, rules } from './data.mjs';
 
 test('追加カードが重なり、お題を変えても維持し、次の人で全解除する', () => {
@@ -113,4 +113,33 @@ test('全お題が固有でカタカナ語として表示できる', () => {
   for (const word of words) assert.match(word, /^[ァ-ヶー]+$/u);
   for (const excluded of ['アマゾン', 'インスタグラム', 'ツイッター', 'フェイスブック', 'ユーチューブ', 'ネットフリックス']) assert.ok(!words.includes(excluded));
   for (const included of ['マーガリン', 'カウンセリング', 'ホットドッグ', 'データベース', 'ドラゴン']) assert.ok(words.includes(included));
+});
+
+test('チェックを外した難易度は均等・割合指定のどちらでも出ない', () => {
+  const enabled = [true, false, true, false, false];
+  for (const mode of ['all', 'occasional', 'custom']) {
+    const game = createGame(() => .65);
+    assert.equal(game.setDifficulty(mode, [20, 20, 20, 20, 20], enabled), true);
+    game.draw(0);
+    const lookup = new Map(vocabulary.map(item => [item.word, item.level]));
+    for (let i = 0; i < 600; i++) {
+      assert.ok(enabled[lookup.get(game.state.word) - 1]);
+      game.skip();
+    }
+    assert.equal(game.setDifficulty(mode, [20, 20, 20, 20, 20], [false, false, false, false, false]), false);
+  }
+});
+
+test('％変更は指定値を保持し、チェック済みだけで合計100%にする', () => {
+  const enabled = [true, true, true, false, false];
+  const result = changePercentage([40, 35, 20, 4, 1], enabled, 2, 5);
+  assert.equal(result[2], 5);
+  assert.deepEqual(result.slice(3), [0, 0]);
+  assert.equal(Math.round(result.reduce((a, b) => a + b) * 10), 1000);
+  assert.deepEqual(changePercentage([100, 0, 0, 0, 0], enabled, 0, 50), [50, 25, 25, 0, 0]);
+  assert.deepEqual(changePercentage([0, 0, 0, 0, 1], [false, false, false, false, true], 4, 20), [0, 0, 0, 0, 100]);
+  assert.equal(changePercentage([20, 20, 20, 20, 20], enabled, 0, 101), null);
+  assert.equal(changePercentage([20, 20, 20, 20, 20], enabled, 4, 5), null);
+  assert.deepEqual(percentages([1, 1, 1, 0, 0]), [33.4, 33.3, 33.3, 0, 0]);
+  assert.equal(percentages([1, 1, 1, 0, 0]).reduce((sum, value) => sum + Math.round(value * 10), 0), 1000);
 });

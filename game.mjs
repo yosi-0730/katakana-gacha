@@ -1,13 +1,40 @@
 import { rules, vocabulary } from './data.mjs';
 
 export const occasionalWeights = [40, 35, 20, 4, 1];
-export const defaultSettings = { chance: 0.1, sound: false, difficulty: 'all', weights: [...occasionalWeights], rules: rules.map(rule => rule.id) };
+export const defaultSettings = { chance: 0.1, sound: false, difficulty: 'all', enabledLevels: [true, true, true, true, true], weights: [...occasionalWeights], rules: rules.map(rule => rule.id) };
 
-export function difficultyWeights(mode, custom) {
-  if (mode === 'all') return [1, 2, 3, 4, 5].map(level => vocabulary.filter(item => item.level === level).length);
-  if (mode === 'occasional') return [...occasionalWeights];
-  if (mode !== 'custom' || !Array.isArray(custom) || custom.length !== 5 || custom.some(value => !Number.isFinite(value) || value < 0 || value > 100) || !custom.some(value => value > 0)) return null;
-  return [...custom];
+export function difficultyWeights(mode, custom, enabled = defaultSettings.enabledLevels) {
+  if (!Array.isArray(enabled) || enabled.length !== 5 || enabled.some(value => typeof value !== 'boolean')) return null;
+  let weights;
+  if (mode === 'all') weights = [1, 2, 3, 4, 5].map(level => vocabulary.filter(item => item.level === level).length);
+  else if (mode === 'occasional') weights = [...occasionalWeights];
+  else if (mode === 'custom' && Array.isArray(custom) && custom.length === 5 && custom.every(value => Number.isFinite(value) && value >= 0 && value <= 100)) weights = [...custom];
+  else return null;
+  weights = weights.map((value, index) => enabled[index] ? value : 0);
+  return weights.some(value => value > 0) ? weights : null;
+}
+
+export function percentages(weights, total = 100) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  if (!sum) return weights.map(() => 0);
+  const exact = weights.map(value => value / sum * Math.round(total * 10));
+  const ticks = exact.map(Math.floor);
+  const order = exact.map((value, index) => ({ index, rest: value - ticks[index] })).sort((a, b) => b.rest - a.rest);
+  const missing = Math.round(total * 10) - ticks.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < missing; i++) ticks[order[i].index]++;
+  return ticks.map(value => value / 10);
+}
+
+export function changePercentage(weights, enabled, index, value) {
+  if (!Number.isFinite(value) || value < 0 || value > 100 || !enabled[index]) return null;
+  const others = enabled.map((active, i) => active && i !== index);
+  if (!others.some(Boolean)) return enabled.map(active => active ? 100 : 0);
+  const chosen = Math.round(value * 10) / 10;
+  let remaining = weights.map((weight, i) => others[i] ? weight : 0);
+  if (!remaining.some(weight => weight > 0)) remaining = others.map(active => active ? 1 : 0);
+  const result = percentages(remaining, 100 - chosen);
+  result[index] = chosen;
+  return result;
 }
 
 export function createGame(random = Math.random) {
@@ -30,7 +57,7 @@ export function createGame(random = Math.random) {
 
   function nextWord() {
     if (mode === 'all') {
-      if (!bag.length) bag = shuffled(vocabulary);
+      if (!bag.length) bag = shuffled(vocabulary.filter(item => weights[item.level - 1] > 0));
       lastWord = bag.pop();
     } else {
       let remaining = random() * weights.reduce((sum, weight) => sum + weight, 0);
@@ -47,8 +74,8 @@ export function createGame(random = Math.random) {
 
   return {
     state,
-    setDifficulty(nextMode, custom) {
-      const nextWeights = difficultyWeights(nextMode, custom);
+    setDifficulty(nextMode, custom, enabled) {
+      const nextWeights = difficultyWeights(nextMode, custom, enabled);
       if (!nextWeights) return false;
       if (nextMode !== mode || nextWeights.join() !== weights.join()) {
         mode = nextMode;

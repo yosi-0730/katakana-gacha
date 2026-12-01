@@ -1,4 +1,4 @@
-import { createGame, activeRules, defaultSettings, difficultyWeights } from './game.mjs';
+import { createGame, activeRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { rules, levels, vocabulary } from './data.mjs';
 
 const $ = id => document.getElementById(id);
@@ -13,9 +13,10 @@ try {
     settings.difficulty = saved.difficulty;
     if (difficultyWeights('custom', saved.weights)) settings.weights = saved.weights;
   }
+  if (saved && difficultyWeights(settings.difficulty, settings.weights, saved.enabledLevels)) settings.enabledLevels = saved.enabledLevels ?? [...defaultSettings.enabledLevels];
   if (Array.isArray(saved?.rules)) settings.rules = rules.filter(rule => saved.rules.includes(rule.id)).map(rule => rule.id);
 } catch { $('storage-note').hidden = false; }
-game.setDifficulty(settings.difficulty, settings.weights);
+game.setDifficulty(settings.difficulty, settings.weights, settings.enabledLevels);
 
 let audio;
 function playTone(rule = false) {
@@ -51,7 +52,7 @@ function render(animate = false) {
   }
   $('round').textContent = `${round} 人目`;
   $('rule-count').textContent = active.length ? `追加 ${active.length} 枚` : '';
-  $('active-rules').innerHTML = '<div class="chip base"><em aria-hidden="true">×</em>カタカナの言葉は禁止</div>' + activeRules(active).map(item => `<div class="chip added"><em aria-hidden="true">${item.mark}</em>${item.title}${item.count > 1 ? `<strong>× ${item.count}</strong>` : ''}</div>`).join('');
+  $('active-rules').innerHTML = active.length ? activeRules(active).map(item => `<div class="chip added"><em aria-hidden="true">${item.mark}</em>${item.title}${item.count > 1 ? `<strong>× ${item.count}</strong>` : ''}</div>`).join('') : '<span class="no-rules">なし</span>';
   const silentConflict = active.includes('silent') && active.some(id => !['silent', 'hand'].includes(id));
   $('conflict').hidden = !silentConflict;
   $('conflict').textContent = active.includes('rap') ? '声は出さず、拍子に乗った身振りで。発話のしばりはお休み。' : '声は出さず、身振りで。発話のしばりはお休み。';
@@ -90,38 +91,58 @@ for (const name of ['help', 'settings']) {
 $('chance').value = String(settings.chance);
 $('sound').checked = settings.sound;
 $('difficulty').value = settings.difficulty;
-$('level-options').innerHTML = levels.map(level => `<div class="weight-row"><label for="weight-${level.id}"><b>Lv${level.id} ${level.title}</b><small>${level.example}</small></label><input id="weight-${level.id}" name="weight" aria-label="レベル${level.id}の重み" type="number" min="0" max="100" step="1" value="${settings.weights[level.id - 1]}"><output id="rate-${level.id}"></output></div>`).join('');
+$('level-options').innerHTML = levels.map(level => `<div class="weight-row"><input id="include-${level.id}" name="include-level" type="checkbox" aria-label="レベル${level.id}を含める"><label for="include-${level.id}"><b>Lv${level.id} ${level.title}</b><small>${level.example}</small></label><input id="weight-${level.id}" name="weight" aria-label="レベル${level.id}の出現率（％）" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span aria-hidden="true">%</span></div>`).join('');
 $('rule-options').innerHTML = rules.map(rule => `<label class="option"><input type="checkbox" name="rule" value="${rule.id}" ${settings.rules.includes(rule.id) ? 'checked' : ''}><span><b>${rule.title}</b><small>${rule.detail}</small></span></label>`).join('');
 function renderLevelSummary() {
-  const weights = difficultyWeights(settings.difficulty, settings.weights);
-  const sum = weights.reduce((a, b) => a + b, 0);
-  const custom = settings.difficulty === 'custom';
-  const names = { all: `全${vocabulary.length}語を混ぜる`, occasional: '難しい語はたまに', custom: '難易度の割合を指定中' };
+  const weights = difficultyWeights(settings.difficulty, settings.weights, settings.enabledLevels);
+  const rates = percentages(weights);
+  const count = vocabulary.filter(item => settings.enabledLevels[item.level - 1]).length;
+  const names = { all: `${count === vocabulary.length ? '全' : '選択した'}${count}語を混ぜる`, occasional: '難しい語はたまに', custom: '難易度の割合を指定中' };
   $('level-summary').textContent = `${names[settings.difficulty]}　詳細設定 ›`;
-  $('difficulty-description').textContent = custom ? '数字は相対的な重みです。合計に合わせて出現率を自動計算します。0にした難易度は出ません。' : settings.difficulty === 'all' ? 'すべてのお題を一枚ずつ混ぜます。語数の多い難易度ほど出やすくなります。' : 'Lv4・5は合わせて5%。身近な言葉を中心に、ときどき難しい言葉が出ます。';
+  $('difficulty-description').textContent = 'チェックした難易度を含めます。％を変えると、ほかの割合を自動調整して合計100%にします。';
   for (const level of levels) {
-    $(`weight-${level.id}`).hidden = !custom;
-    $(`rate-${level.id}`).textContent = `${Number((weights[level.id - 1] / sum * 100).toFixed(1))}%`;
+    $(`include-${level.id}`).checked = settings.enabledLevels[level.id - 1];
+    $(`weight-${level.id}`).disabled = !settings.enabledLevels[level.id - 1];
+    $(`weight-${level.id}`).value = rates[level.id - 1];
   }
 }
 $('level-summary').addEventListener('click', () => { $('difficulty-details').open = true; $('settings-dialog').showModal(); });
 $('difficulty').addEventListener('change', () => {
   settings.difficulty = $('difficulty').value;
-  game.setDifficulty(settings.difficulty, settings.weights);
+  if (!difficultyWeights(settings.difficulty, settings.weights, settings.enabledLevels)) settings.weights = percentages(settings.enabledLevels.map(active => active ? 1 : 0));
+  game.setDifficulty(settings.difficulty, settings.weights, settings.enabledLevels);
   $('level-note').textContent = '';
   renderLevelSummary();
   saveSettings();
 });
 $('level-options').addEventListener('change', event => {
-  const chosen = [...document.querySelectorAll('[name="weight"]')].map(input => input.value === '' ? NaN : Number(input.value));
-  if (!difficultyWeights('custom', chosen)) {
-    event.target.value = settings.weights[Number(event.target.id.split('-')[1]) - 1];
-    $('level-note').textContent = '0〜100で入力し、一つ以上を0より大きくしてください。';
-    return;
+  const index = Number(event.target.id.split('-').at(-1)) - 1;
+  if (event.target.name === 'include-level') {
+    const enabled = [...settings.enabledLevels];
+    enabled[index] = event.target.checked;
+    if (!enabled.some(Boolean)) {
+      renderLevelSummary();
+      $('level-note').textContent = '難易度を一つ以上選んでください。';
+      return;
+    }
+    settings.enabledLevels = enabled;
+    if (settings.difficulty === 'custom' && !difficultyWeights('custom', settings.weights, enabled)) {
+      settings.weights = percentages(enabled.map(active => active ? 1 : 0));
+    }
+  } else {
+    const current = difficultyWeights(settings.difficulty, settings.weights, settings.enabledLevels);
+    const changed = changePercentage(current, settings.enabledLevels, index, event.target.value === '' ? NaN : Number(event.target.value));
+    if (!changed) {
+      renderLevelSummary();
+      $('level-note').textContent = '出現率は0〜100%で入力してください。';
+      return;
+    }
+    settings.weights = changed;
+    settings.difficulty = 'custom';
+    $('difficulty').value = 'custom';
   }
   $('level-note').textContent = '';
-  settings.weights = chosen;
-  game.setDifficulty(settings.difficulty, chosen);
+  game.setDifficulty(settings.difficulty, settings.weights, settings.enabledLevels);
   renderLevelSummary();
   saveSettings();
 });
