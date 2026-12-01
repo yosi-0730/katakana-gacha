@@ -1,4 +1,4 @@
-const CACHE = 'katakana-gacha-v21';
+const CACHE = 'katakana-gacha-v22';
 const FILES = ['./', './index.html', './style.css', './main.mjs', './game.mjs', './data.mjs', './rule-art.mjs', './rule-review.html', './icon.svg', './assets/rule-icons.png', './assets/words.svg', './assets/story-scroll.png', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
