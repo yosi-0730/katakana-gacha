@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, activeRules, defaultSettings } from './game.mjs';
+import { createGame, activeRules, defaultSettings, difficultyWeights } from './game.mjs';
 import { words, vocabulary, rules } from './data.mjs';
 
 test('追加カードが重なり、お題を変えても維持し、次の人で全解除する', () => {
@@ -45,20 +45,45 @@ test('選択したルールだけが出て、全解除ならお題になる', ()
 
 test('選んだ語彙だけを一巡し、途中変更でもしばりを保つ', () => {
   const game = createGame(() => .5);
-  game.setLevels([4, 5]);
+  game.setDifficulty('custom', [0, 0, 0, 100, 0]);
   game.draw(1, ['hand']);
   game.draw(0);
-  const expected = vocabulary.filter(item => [4, 5].includes(item.level)).map(item => item.word);
+  const expected = vocabulary.filter(item => item.level === 4).map(item => item.word);
   const seen = [];
   for (let i = 0; i < expected.length; i++) { seen.push(game.state.word); game.skip(); }
   assert.deepEqual(new Set(seen), new Set(expected));
-  assert.equal(game.setLevels([]), false);
+  assert.equal(game.setDifficulty('custom', [0, 0, 0, 0, 0]), false);
   const previous = game.state.word;
-  game.setLevels([1]);
+  game.setDifficulty('custom', [100, 0, 0, 0, 0]);
   assert.equal(game.state.word, previous);
   game.skip();
   assert.equal(vocabulary.find(item => item.word === game.state.word).level, 1);
   assert.deepEqual(game.state.active, ['hand']);
+});
+
+test('全語彙が初期設定で、不正な割合を受け付けない', () => {
+  assert.equal(defaultSettings.difficulty, 'all');
+  assert.equal(difficultyWeights('all').reduce((a, b) => a + b, 0), words.length);
+  for (const invalid of [[], [1, 2], [0, 0, 0, 0, 0], [-1, 2, 3, 4, 5], [NaN, 1, 1, 1, 1], [Infinity, 0, 0, 0, 1]]) assert.equal(difficultyWeights('custom', invalid), null);
+  assert.equal(difficultyWeights('unknown'), null);
+});
+
+test('難しい語はたまにの割合を、山札が繰り返しても維持する', () => {
+  let seed = 7781;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const game = createGame(random);
+  game.setDifficulty('occasional');
+  game.draw(0);
+  const counts = [0, 0, 0, 0, 0];
+  const levelByWord = new Map(vocabulary.map(item => [item.word, item.level]));
+  let previous;
+  for (let i = 0; i < 20000; i++) {
+    assert.notEqual(game.state.word, previous);
+    counts[levelByWord.get(game.state.word) - 1]++;
+    previous = game.state.word;
+    game.skip();
+  }
+  for (let i = 0; i < 5; i++) assert.ok(Math.abs(counts[i] / 20000 - [.4, .35, .2, .04, .01][i]) < .012);
 });
 
 test('一巡までお題が重複せず、次の山札の先頭も連続しない', () => {
