@@ -1,7 +1,11 @@
 import { rules, vocabulary } from './data.mjs';
 
 export const occasionalWeights = [40, 35, 20, 4, 1];
-export const defaultSettings = { chance: 0.1, sound: false, showLevel: false, difficulty: 'all', enabledLevels: [true, true, true, true, true], weights: [...occasionalWeights], rules: rules.map(rule => rule.id) };
+export const defaultSettings = { chance: 0.1, rulesEnabled: true, sound: false, showLevel: false, difficulty: 'all', enabledLevels: [true, true, true, true, true], weights: [...occasionalWeights], rules: rules.map(rule => rule.id) };
+
+export function ruleChance(settings) {
+  return settings.rulesEnabled ? settings.chance : 0;
+}
 
 export function difficultyWeights(mode, custom, enabled = defaultSettings.enabledLevels) {
   if (!Array.isArray(enabled) || enabled.length !== 5 || enabled.some(value => typeof value !== 'boolean')) return null;

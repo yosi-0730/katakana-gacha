@@ -37,6 +37,7 @@ details{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bott
 .rule-icon.excluded{opacity:.4}
 .rule-detail{position:absolute;top:100%;left:0;right:0;padding:14px 16px;border:1.5px solid var(--ink);border-radius:12px;background:var(--paper);box-shadow:0 6px 18px #27282030;font-size:14px}
 .rule-detail p{font-size:12px;line-height:1.7;margin:6px 0 0}
+.level-toggles{margin-top:12px}.level-toggle{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}.level-toggle>span:first-child,.rule-switch>span:first-child{flex:1}.level-toggle small{margin-left:10px;color:#60614e}.level-toggle input{width:21px;height:21px;accent-color:var(--ink)}.level-toggle>span:last-child,.rule-switch>span:last-child{width:30px;font-size:12px;font-weight:800}.option>.rule-art{flex:0 0 32px;width:32px;height:32px;margin-top:2px}.rule-switch{font-weight:800}
 .card-flipper>.card{padding-top:78px}
 .card-back .back-corner{top:78px;left:20px;width:22px;height:22px;opacity:.7}
 .card-back .back-corner.bottom{top:auto;left:auto;right:20px;bottom:20px}

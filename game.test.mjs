@@ -1,7 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, activeRules, restoreRuleSelection, eligibleRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
+import { createGame, activeRules, restoreRuleSelection, ruleChance, eligibleRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { words, vocabulary, rules } from './data.mjs';
+
+test('追加ルールをOFFにしても選択と出現率を保ち、ONで戻せる', () => {
+  const settings = { ...defaultSettings, chance: .5, rules: ['horror'], rulesEnabled: false };
+  const game = createGame(() => 0);
+  game.draw(ruleChance(settings), settings.rules);
+  assert.equal(game.state.phase, 'word');
+  assert.equal(settings.chance, .5);
+  assert.deepEqual(settings.rules, ['horror']);
+  settings.rulesEnabled = true;
+  game.pass();
+  game.draw(ruleChance(settings), settings.rules);
+  assert.equal(game.state.rule, 'horror');
+});
 
 test('新しいしばりを抽選でき、単独のしばりは両順序で重ならない', () => {
   for (const rule of rules) {

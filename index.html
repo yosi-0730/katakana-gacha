@@ -31,13 +31,18 @@
   <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">遊び方</h2><button class="icon-button close" aria-label="遊び方を閉じる">×</button></div><ol><li>説明する人が、カードを引く。</li><li>お題を、カタカナの言葉を使わずに説明。ほかの人が答えを当てる。</li><li>追加ルールが出たら、そのしばりを付けてもう一枚。組み合わせて遊べます。</li><li>当たったら「次の人へ」。画面が伏せられるので、スマホを渡そう。</li></ol><p>追加ルールは次の人に渡すとすべて解除。「しゃべらない」「擬音だけ」「はい・いいえだけ」は単独で出ます。今のしばりだけを引いた順に表示し、アイコンをタップすると説明を確認できます。多いときは横に送ってね。</p><p>しばりは盛り上げ役。うまくできなくても罰はありません。あなたなりの演じ方で楽しもう！ 難しいときは、自分の判断で「お題を変える」を押してね。</p></dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading"><h2 id="settings-title">設定</h2><button class="icon-button close" aria-label="設定を閉じる">×</button></div>
+    <fieldset><legend>お題の難易度</legend><div id="level-toggles" class="level-toggles"></div><p id="level-note" role="status"></p></fieldset>
     <details id="difficulty-details"><summary>詳細設定 · お題の難易度</summary>
       <label class="field" for="difficulty">混ぜ方<select id="difficulty"><option value="all">選んだ語彙を均等に混ぜる</option><option value="occasional">難しい語はたまに</option><option value="custom">割合を自分で決める</option></select></label>
-      <p id="difficulty-description"></p><div id="level-options"></div><p id="level-note" role="status"></p>
+      <p id="difficulty-description"></p><div id="level-options"></div>
       <p>割合はお題が出るときの目安です。短い間では偏ることもあります。難しさは言葉の身近さと説明の難しさを基準にした独自分類です。</p>
     </details>
-    <label class="field" for="chance">追加カードの出やすさ<select id="chance"><option value="0">なし</option><option value="0.1">ふつう · 10%</option><option value="0.2">多め · 20%</option><option value="0.3">もっと多め · 30%</option><option value="0.5">半分 · 50%</option></select></label>
+    <label class="check rule-switch"><span>追加ルール</span><input id="rules-enabled" type="checkbox" role="switch"><span id="rules-enabled-label">ON</span></label>
+    <details id="rules-details"><summary>詳細設定 · 追加ルール</summary>
+    <label class="field" for="chance">追加カードの出やすさ<select id="chance"><option value="0.1">ふつう · 10%</option><option value="0.2">多め · 20%</option><option value="0.3">もっと多め · 30%</option><option value="0.5">半分 · 50%</option></select></label>
     <fieldset><legend>使う追加ルール</legend><div id="rule-options"></div><p>全部外すと、お題だけを引けます。すでに付いたしばりは「次の人へ」で解除します。</p></fieldset>
+    </details>
+    <p><a href="./rule-review.html" target="_blank" rel="noopener">全アイコンと追加ルールを見る ↗</a></p>
     <label class="check"><input id="show-level" type="checkbox">お題に難易度を表示する</label>
     <label class="check"><input id="sound" type="checkbox">効果音を鳴らす</label><p>設定はこの端末に保存します。変更は次の抽選から反映されます。語彙レベルを変えると、お題の山札を作り直します。</p><p id="storage-note" hidden>この環境では設定を保存できません。この画面を開いている間は反映されます。</p>
   </dialog>

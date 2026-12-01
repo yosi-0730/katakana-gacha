@@ -1,5 +1,6 @@
-import { createGame, eligibleRules, activeRules, restoreRuleSelection, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
+import { createGame, eligibleRules, activeRules, restoreRuleSelection, ruleChance, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { rules, levels, vocabulary } from './data.mjs';
+import { ruleArt } from './rule-art.mjs';
 
 const $ = id => document.getElementById(id);
 const game = createGame();
@@ -7,7 +8,9 @@ const settings = { ...defaultSettings };
 const storageKey = 'katakana-gacha:settings:v2';
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
-  if ([0, 0.1, 0.2, 0.3, 0.5].includes(saved?.chance)) settings.chance = saved.chance;
+  if ([0.1, 0.2, 0.3, 0.5].includes(saved?.chance)) settings.chance = saved.chance;
+  if (typeof saved?.rulesEnabled === 'boolean') settings.rulesEnabled = saved.rulesEnabled;
+  else if (saved?.chance === 0 || saved?.rules?.length === 0) settings.rulesEnabled = false;
   if (typeof saved?.showLevel === 'boolean') settings.showLevel = saved.showLevel;
   if (typeof saved?.sound === 'boolean') settings.sound = saved.sound;
   if (saved && difficultyWeights(saved.difficulty, saved.weights)) {
@@ -66,7 +69,8 @@ function render() {
     ruleBar.scrollLeft = ruleBar.scrollWidth;
   }
   $('rule-dock').hidden = !active.length;
-  $('chance-note').textContent = `追加カード ${eligibleRules(active, settings.rules).length ? Math.round(settings.chance * 100) : 0}%`;
+  $('chance-note').textContent = `追加カード ${eligibleRules(active, settings.rules).length ? Math.round(ruleChance(settings) * 100) : 0}%`;
+  $('rules-enabled-label').textContent = settings.rulesEnabled ? 'ON' : 'OFF';
   $('primary').innerHTML = phase === 'word' ? '次の人へ <span aria-hidden="true">→</span>' : phase === 'rule' ? 'もう一枚めくる <span aria-hidden="true">↗</span>' : 'カードをめくる <span aria-hidden="true">↗</span>';
   $('secondary').classList.toggle('unavailable', phase !== 'word');
   $('secondary').inert = phase !== 'word';
@@ -83,18 +87,6 @@ function render() {
   }
 }
 
-function ruleArtStyle(id) {
-  if (id === 'words') return "background-image:url('./assets/words.svg');background-size:100% 100%";
-  if (id === 'story') return "background-image:url('./assets/story-scroll.png');background-size:100% 100%";
-  const index = rules.findIndex(item => item.id === id);
-  return `--icon-x:${index % 4 / 3 * 100}%;--icon-y:${Math.floor(index / 4) * 100}%`;
-}
-function ruleArt(item, extraClass = '') {
-  const isOriginal = rules.findIndex(rule => rule.id === item.id) < 8;
-  return isOriginal
-    ? `<span class="rule-art ${extraClass}" style="${ruleArtStyle(item.id)}" aria-hidden="true"></span>`
-    : `<span class="rule-art rule-mark ${extraClass}" aria-hidden="true">${item.mark}</span>`;
-}
 const ruleBar = $('rule-icons');
 let inspectedRule = null;
 function inspectRule(id) {
@@ -171,7 +163,7 @@ async function act(action, replaceCard = false, peelCard = false) {
 }
 function primaryAction() { return act(() => {
   if (game.state.phase === 'word') game.pass();
-  else { game.draw(settings.chance, settings.rules); playTone(game.state.phase === 'rule'); }
+  else { game.draw(ruleChance(settings), settings.rules); playTone(game.state.phase === 'rule'); }
 }, false, game.state.phase === 'rule'); }
 $('primary').addEventListener('click', primaryAction);
 $('skip').addEventListener('click', () => act(() => { game.skip(); playTone(); }, true));
@@ -186,11 +178,13 @@ for (const name of ['help', 'settings']) {
   dialog.addEventListener('click', event => { if (event.target === dialog && (event.clientX < dialog.getBoundingClientRect().left || event.clientX > dialog.getBoundingClientRect().right || event.clientY < dialog.getBoundingClientRect().top || event.clientY > dialog.getBoundingClientRect().bottom)) dialog.close(); });
 }
 $('chance').value = String(settings.chance);
+$('rules-enabled').checked = settings.rulesEnabled;
 $('sound').checked = settings.sound;
 $('show-level').checked = settings.showLevel;
 $('difficulty').value = settings.difficulty;
-$('level-options').innerHTML = levels.map(level => `<div class="weight-row"><input id="include-${level.id}" name="include-level" type="checkbox" aria-label="レベル${level.id}を含める"><label for="include-${level.id}"><b>Lv${level.id} ${level.title}</b><small>${level.example}</small></label><input id="weight-${level.id}" name="weight" aria-label="レベル${level.id}の出現率（％）" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span aria-hidden="true">%</span></div>`).join('');
-$('rule-options').innerHTML = rules.map(rule => `<label class="option"><input type="checkbox" name="rule" value="${rule.id}" ${settings.rules.includes(rule.id) ? 'checked' : ''}><span><b>${rule.title}</b><small>${rule.detail}</small></span></label>`).join('');
+$('level-toggles').innerHTML = levels.map(level => `<label class="level-toggle"><span>Lv${level.id}<small>${level.title}</small></span><input id="include-${level.id}" name="include-level" type="checkbox" role="switch"><span id="level-state-${level.id}">ON</span></label>`).join('');
+$('level-options').innerHTML = levels.map(level => `<div class="weight-row"><label for="weight-${level.id}"><b>Lv${level.id} ${level.title}</b><small>${level.example}</small></label><input id="weight-${level.id}" name="weight" aria-label="レベル${level.id}の出現率（％）" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span aria-hidden="true">%</span></div>`).join('');
+$('rule-options').innerHTML = rules.map(rule => `<label class="option"><input type="checkbox" name="rule" value="${rule.id}" ${settings.rules.includes(rule.id) ? 'checked' : ''}>${ruleArt(rule)}<span><b>${rule.title}</b><small>${rule.detail}</small></span></label>`).join('');
 function renderLevelSummary() {
   const weights = difficultyWeights(settings.difficulty, settings.weights, settings.enabledLevels);
   const rates = percentages(weights);
@@ -200,11 +194,12 @@ function renderLevelSummary() {
   $('difficulty-description').textContent = 'チェックした難易度を含めます。％を変えると、ほかの割合を自動調整して合計100%にします。';
   for (const level of levels) {
     $(`include-${level.id}`).checked = settings.enabledLevels[level.id - 1];
+    $(`level-state-${level.id}`).textContent = settings.enabledLevels[level.id - 1] ? 'ON' : 'OFF';
     $(`weight-${level.id}`).disabled = !settings.enabledLevels[level.id - 1];
     $(`weight-${level.id}`).value = rates[level.id - 1];
   }
 }
-$('level-summary').addEventListener('click', () => { $('difficulty-details').open = true; $('settings-dialog').showModal(); });
+$('level-summary').addEventListener('click', () => { $('settings-dialog').showModal(); });
 $('difficulty').addEventListener('change', () => {
   settings.difficulty = $('difficulty').value;
   if (!difficultyWeights(settings.difficulty, settings.weights, settings.enabledLevels)) settings.weights = percentages(settings.enabledLevels.map(active => active ? 1 : 0));
@@ -213,7 +208,7 @@ $('difficulty').addEventListener('change', () => {
   renderLevelSummary();
   saveSettings();
 });
-$('level-options').addEventListener('change', event => {
+function changeLevel(event) {
   const index = Number(event.target.id.split('-').at(-1)) - 1;
   if (event.target.name === 'include-level') {
     const enabled = [...settings.enabledLevels];
@@ -243,13 +238,16 @@ $('level-options').addEventListener('change', event => {
   game.setDifficulty(settings.difficulty, settings.weights, settings.enabledLevels);
   renderLevelSummary();
   saveSettings();
-});
+}
+$('level-options').addEventListener('change', changeLevel);
+$('level-toggles').addEventListener('change', changeLevel);
 $('rule-options').addEventListener('change', () => {
   settings.rules = [...document.querySelectorAll('[name="rule"]:checked')].map(input => input.value);
   saveSettings();
 });
 function saveSettings() {
   settings.chance = Number($('chance').value);
+  settings.rulesEnabled = $('rules-enabled').checked;
   settings.sound = $('sound').checked;
   settings.showLevel = $('show-level').checked;
   try { localStorage.setItem(storageKey, JSON.stringify({ ...settings, knownRules: rules.map(rule => rule.id) })); }
@@ -257,6 +255,7 @@ function saveSettings() {
   render();
 }
 $('chance').addEventListener('change', saveSettings);
+$('rules-enabled').addEventListener('change', saveSettings);
 $('show-level').addEventListener('change', saveSettings);
 $('sound').addEventListener('change', () => { saveSettings(); playTone(); });
 document.addEventListener('visibilitychange', () => {
