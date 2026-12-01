@@ -1,12 +1,46 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, activeRules, eligibleRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
+import { createGame, activeRules, restoreRuleSelection, eligibleRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { words, vocabulary, rules } from './data.mjs';
+
+test('新しいしばりを抽選でき、単独のしばりは両順序で重ならない', () => {
+  for (const rule of rules) {
+    const game = createGame(() => 0);
+    game.draw(1, [rule.id]);
+    assert.equal(game.state.rule, rule.id);
+    game.draw(0);
+    game.skip();
+    assert.deepEqual(game.state.active, [rule.id]);
+  }
+  for (const solo of ['sounds', 'yesno']) for (const rule of rules) {
+    assert.ok(!eligibleRules([solo]).some(item => item.id === rule.id));
+    assert.ok(!eligibleRules([rule.id]).some(item => item.id === solo));
+  }
+});
+
+test('表示するしばりは引いた順で、次の人では空になる', () => {
+  const game = createGame(() => 0);
+  for (const id of ['horror', 'mother', 'skit']) game.draw(1, [id]);
+  assert.deepEqual(activeRules(game.state.active).map(rule => rule.id), ['horror', 'mother', 'skit']);
+  game.pass();
+  assert.deepEqual(activeRules(game.state.active), []);
+});
+
+test('旧設定の除外と全解除を保ち、新規しばりを追加する', () => {
+  assert.deepEqual(restoreRuleSelection(undefined), defaultSettings.rules);
+  assert.deepEqual(restoreRuleSelection([]), []);
+  const restored = restoreRuleSelection(['rap']);
+  assert.ok(restored.includes('rap'));
+  assert.ok(restored.includes('horror'));
+  assert.ok(!restored.includes('kanji'));
+  assert.deepEqual(restoreRuleSelection(['rap'], defaultSettings.rules), ['rap']);
+});
 
 test('追加カードが重なり、お題を変えても維持し、次の人で全解除する', () => {
   const values = [0, 0, 0, .12, 0, 0];
   const game = createGame(() => values.shift() ?? .9);
-  game.draw(.3); game.draw(.3); game.draw(.3);
+  const enabled = ['rap', 'dakuten', 'words'];
+  game.draw(.3, enabled); game.draw(.3, enabled); game.draw(.3, enabled);
   assert.deepEqual(game.state.active, ['rap', 'dakuten', 'words']);
   assert.equal(activeRules(game.state.active)[0].count, 1);
   game.draw(0);
@@ -40,7 +74,7 @@ test('選択したルールだけが出て、全解除ならお題になる', ()
   game.draw(1, []);
   assert.equal(game.state.phase, 'word');
   assert.deepEqual(game.state.active, ['kanji']);
-  assert.equal(rules.length, 8);
+  assert.equal(new Set(rules.map(rule => rule.id)).size, rules.length);
 });
 
 test('選んだ語彙だけを一巡し、途中変更でもしばりを保つ', () => {

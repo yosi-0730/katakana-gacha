@@ -1,4 +1,4 @@
-import { createGame, eligibleRules, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
+import { createGame, eligibleRules, activeRules, restoreRuleSelection, defaultSettings, difficultyWeights, percentages, changePercentage } from './game.mjs';
 import { rules, levels, vocabulary } from './data.mjs';
 
 const $ = id => document.getElementById(id);
@@ -15,7 +15,7 @@ try {
     if (difficultyWeights('custom', saved.weights)) settings.weights = saved.weights;
   }
   if (saved && difficultyWeights(settings.difficulty, settings.weights, saved.enabledLevels)) settings.enabledLevels = saved.enabledLevels ?? [...defaultSettings.enabledLevels];
-  if (Array.isArray(saved?.rules)) settings.rules = rules.filter(rule => saved.rules.includes(rule.id)).map(rule => rule.id);
+  settings.rules = restoreRuleSelection(saved?.rules, saved?.knownRules);
 } catch { $('storage-note').hidden = false; }
 game.setDifficulty(settings.difficulty, settings.weights, settings.enabledLevels);
 
@@ -50,7 +50,7 @@ function render() {
     card.innerHTML = '';
   } else if (phase === 'rule') {
     const selected = rules.find(item => item.id === rule);
-    card.innerHTML = `<span class="eyebrow">しばり</span><div class="card-content"><div class="rule-symbol rule-art" style="${ruleArtStyle(selected.id)}" aria-hidden="true"></div><h1>${selected.title}</h1><p>${selected.detail}</p></div>`;
+    card.innerHTML = `<span class="eyebrow">しばり</span><div class="card-content">${ruleArt(selected, 'rule-symbol')}<h1>${selected.title}</h1><p>${selected.detail}</p></div>`;
   } else if (hidden) {
     card.innerHTML = '';
   } else {
@@ -58,13 +58,14 @@ function render() {
     card.innerHTML = `<span class="eyebrow">お題${settings.showLevel ? ` · Lv${level}` : ''}</span><div class="card-content"><h1>${word}</h1></div>`;
   }
   $('word-count').textContent = `${wordCount} 語目`;
-  for (const item of rules) {
-    const icon = $(`rule-${item.id}`);
-    const on = active.includes(item.id);
-    icon.classList.toggle('lit', on);
-    icon.classList.toggle('excluded', !settings.rules.includes(item.id) && !on);
-    icon.setAttribute('aria-label', `${item.title}：${on ? '適用中' : '未適用'}`);
+  const activeKey = active.join(',');
+  if (ruleBar.dataset.active !== activeKey) {
+    inspectRule(null);
+    ruleBar.innerHTML = activeRules(active).map(item => `<button class="rule-icon lit" type="button" aria-label="${item.title}：適用中" aria-expanded="false" aria-controls="rule-detail" data-rule="${item.id}">${ruleArt(item)}</button>`).join('');
+    ruleBar.dataset.active = activeKey;
+    ruleBar.scrollLeft = ruleBar.scrollWidth;
   }
+  $('rule-dock').hidden = !active.length;
   $('chance-note').textContent = `追加カード ${eligibleRules(active, settings.rules).length ? Math.round(settings.chance * 100) : 0}%`;
   $('primary').innerHTML = phase === 'word' ? '次の人へ <span aria-hidden="true">→</span>' : phase === 'rule' ? 'もう一枚めくる <span aria-hidden="true">↗</span>' : 'カードをめくる <span aria-hidden="true">↗</span>';
   $('secondary').classList.toggle('unavailable', phase !== 'word');
@@ -88,8 +89,13 @@ function ruleArtStyle(id) {
   const index = rules.findIndex(item => item.id === id);
   return `--icon-x:${index % 4 / 3 * 100}%;--icon-y:${Math.floor(index / 4) * 100}%`;
 }
+function ruleArt(item, extraClass = '') {
+  const isOriginal = rules.findIndex(rule => rule.id === item.id) < 8;
+  return isOriginal
+    ? `<span class="rule-art ${extraClass}" style="${ruleArtStyle(item.id)}" aria-hidden="true"></span>`
+    : `<span class="rule-art rule-mark ${extraClass}" aria-hidden="true">${item.mark}</span>`;
+}
 const ruleBar = $('rule-icons');
-ruleBar.innerHTML = rules.map(item => `<button id="rule-${item.id}" class="rule-icon" type="button" aria-expanded="false" aria-controls="rule-detail" data-rule="${item.id}"><span class="rule-art" style="${ruleArtStyle(item.id)}" aria-hidden="true"></span></button>`).join('');
 let inspectedRule = null;
 function inspectRule(id) {
   inspectedRule = id;
@@ -246,7 +252,7 @@ function saveSettings() {
   settings.chance = Number($('chance').value);
   settings.sound = $('sound').checked;
   settings.showLevel = $('show-level').checked;
-  try { localStorage.setItem(storageKey, JSON.stringify(settings)); }
+  try { localStorage.setItem(storageKey, JSON.stringify({ ...settings, knownRules: rules.map(rule => rule.id) })); }
   catch { $('storage-note').hidden = false; }
   render();
 }

@@ -39,9 +39,17 @@ export function changePercentage(weights, enabled, index, value) {
 
 export function eligibleRules(active, enabled = defaultSettings.rules) {
   return rules.filter(rule => enabled.includes(rule.id) && active.every(id =>
-    id !== rule.id && id !== 'silent' && rule.id !== 'silent' &&
+    id !== rule.id && id !== 'silent' && rule.id !== 'silent' && !rule.solo && !rules.find(item => item.id === id)?.solo &&
     !([id, rule.id].includes('words') && [id, rule.id].includes('kanji'))
   ));
+}
+
+const originalRuleIds = ['rap', 'dakuten', 'words', 'silent', 'story', 'question', 'three', 'kanji'];
+export function restoreRuleSelection(selected, known = originalRuleIds) {
+  if (!Array.isArray(selected)) return [...defaultSettings.rules];
+  if (!selected.length) return [];
+  const previous = Array.isArray(known) ? known : originalRuleIds;
+  return rules.filter(rule => selected.includes(rule.id) || !previous.includes(rule.id)).map(rule => rule.id);
 }
 
 export function createGame(random = Math.random) {
@@ -132,7 +140,9 @@ export function createGame(random = Math.random) {
 }
 
 export function activeRules(active) {
-  return rules.flatMap(rule => {
+  return [...new Set(active)].flatMap(id => {
+    const rule = rules.find(item => item.id === id);
+    if (!rule) return [];
     const count = active.filter(id => id === rule.id).length;
     return count ? [{ ...rule, count }] : [];
   });
