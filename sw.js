@@ -1,5 +1,5 @@
-const CACHE = 'katakana-gacha-v7';
-const FILES = ['./', './index.html', './style.css', './main.mjs', './game.mjs', './data.mjs', './icon.svg', './assets/rule-icons.png', './manifest.webmanifest'];
+const CACHE = 'katakana-gacha-v8';
+const FILES = ['./', './index.html', './style.css', './main.mjs', './game.mjs', './data.mjs', './icon.svg', './assets/rule-icons.png', './assets/words.svg', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
 });

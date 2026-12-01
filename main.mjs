@@ -83,6 +83,7 @@ function render() {
 }
 
 function ruleArtStyle(id) {
+  if (id === 'words') return "background-image:url('./assets/words.svg');background-size:100% 100%";
   const index = rules.findIndex(item => item.id === id);
   return `--icon-x:${index % 4 / 3 * 100}%;--icon-y:${Math.floor(index / 4) * 100}%`;
 }

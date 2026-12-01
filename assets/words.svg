@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="rotate(-15 32 32)">
+    <rect x="5" y="14" width="54" height="36" rx="7" fill="#fff3cf" stroke="#272820" stroke-width="3"/>
+    <path d="M11 45h42" stroke="#f38267" stroke-width="5" stroke-linecap="round"/>
+    <text x="32" y="39" text-anchor="middle" font-family="Yu Gothic,Hiragino Kaku Gothic ProN,Meiryo,sans-serif" font-size="25" font-weight="900" letter-spacing="-2" fill="#272820">単語</text>
+  </g>
+</svg>
