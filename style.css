@@ -18,16 +18,16 @@ details{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bott
 .card-stack{height:100%;max-height:390px;min-height:0}.card-flipper{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}
 .card-flipper>.card{height:100%;min-height:0;min-width:0}.card-content{min-height:0;padding:8px 0}
 .chance-note{margin:4px 0 0}.actions{height:114px;min-height:0}.primary{height:60px}.secondary{height:40px;margin-top:14px}.secondary.unavailable{visibility:hidden;pointer-events:none}
-@media(max-height:740px){.game{grid-template-rows:38px 22px 34px minmax(270px,1fr) 24px 110px;min-height:640px;padding:16px 24px}.play-area{padding:12px 7px}.card-flipper>.card{padding:12px 18px}.card.rule .rule-symbol{font-size:24px}.card.rule h1{font-size:24px}.card.rule p{font-size:11px;line-height:1.5}.card-content{padding:4px 0}.actions{height:110px}.secondary{margin-top:10px}}
+@media(max-height:740px){.game{grid-template-rows:44px 26px 34px minmax(230px,1fr) 24px 110px;min-height:600px;padding:16px 24px}.play-area{padding:12px 7px}.card-flipper>.card{padding:12px 18px}.card.rule .rule-symbol{font-size:24px}.card.rule h1{font-size:24px}.card.rule p{font-size:11px;line-height:1.5}.card-content{padding:4px 0}.actions{height:110px}.secondary{margin-top:10px}}
 /* しばりはカードの内側に常設し、枚数が増えても動かさない。 */
 .play-area{grid-template-rows:minmax(0,1fr);position:relative}
 .card-stack{max-height:440px}
-.rule-dock{position:absolute;top:16px;left:14px;right:14px;z-index:5;padding-bottom:10px;border-bottom:1px solid #27282025}
+.rule-dock{position:absolute;top:16px;left:14px;right:14px;z-index:5;padding:0 3px 10px;border-bottom:1px solid #27282025;border-radius:8px 8px 0 0;background:#fffdf530}
 .rule-icons{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 .rule-dock.turning{visibility:hidden;pointer-events:none}
 .rule-icon{position:relative;min-width:0;height:40px;padding:3px;border:1px solid transparent;border-radius:8px;background:transparent;transition:background .2s,box-shadow .2s}
 .rule-art{display:block;aspect-ratio:1;background-image:url('./assets/rule-icons.png');background-size:400% 200%;background-position:var(--icon-x) var(--icon-y);border-radius:6px}
-.rule-icon .rule-art{width:100%;max-width:32px;margin:auto;filter:grayscale(1);opacity:.35;transition:filter .2s,opacity .2s}
+.rule-icon .rule-art{width:100%;max-width:32px;margin:auto;filter:grayscale(1);opacity:.62;transition:filter .2s,opacity .2s}
 .rule-icon.lit{background:#fff8d1;border-color:#b78825;box-shadow:0 0 9px #edbb4280}
 .rule-icon.lit .rule-art{filter:none;opacity:1}
 .rule-icon.lit:after{content:"";position:absolute;bottom:1px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#99671b}
