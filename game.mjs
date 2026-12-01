@@ -42,6 +42,7 @@ export function changePercentage(weights, enabled, index, value) {
 }
 
 export function eligibleRules(active, enabled = defaultSettings.rules) {
+  if (active.length >= 3) return [];
   return rules.filter(rule => enabled.includes(rule.id) && active.every(id =>
     id !== rule.id && id !== 'silent' && rule.id !== 'silent' && !rule.solo && !rules.find(item => item.id === id)?.solo &&
     !([id, rule.id].includes('words') && [id, rule.id].includes('kanji'))

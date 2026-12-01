@@ -3,6 +3,7 @@ import { rules, levels, vocabulary } from './data.mjs';
 import { ruleArt } from './rule-art.mjs';
 
 const $ = id => document.getElementById(id);
+const ruleLabels = { father: 'お父さん', mother: 'お母さん', child: '小学生に教える' };
 const game = createGame();
 const settings = { ...defaultSettings };
 const storageKey = 'katakana-gacha:settings:v2';
@@ -64,7 +65,7 @@ function render() {
   const activeKey = active.join(',');
   if (ruleBar.dataset.active !== activeKey) {
     inspectRule(null);
-    ruleBar.innerHTML = activeRules(active).map(item => `<button class="rule-icon lit" type="button" aria-label="${item.title}：適用中" aria-expanded="false" aria-controls="rule-detail" data-rule="${item.id}">${ruleArt(item)}</button>`).join('');
+    ruleBar.innerHTML = activeRules(active).map(item => `<button class="rule-icon lit" type="button" aria-label="${item.title}：適用中" aria-expanded="false" aria-controls="rule-detail" data-rule="${item.id}">${ruleArt(item)}<span class="rule-icon-label">${ruleLabels[item.id] || item.title}</span></button>`).join('');
     ruleBar.dataset.active = activeKey;
     ruleBar.scrollLeft = ruleBar.scrollWidth;
   }

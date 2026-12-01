@@ -191,13 +191,22 @@ test('％変更は指定値を保持し、チェック済みだけで合計100%�
   assert.equal(percentages([1, 1, 1, 0, 0]).reduce((sum, value) => sum + Math.round(value * 10), 0), 1000);
 });
 
-test('追加カードが4連続したあとも判定境界は10%のまま', () => {
-  const values = [0.09, 0, 0.09, 0, 0.09, 0, 0.09, 0, 0.1];
-  const game = createGame(() => values.shift() ?? .5);
-  for (let i = 0; i < 4; i++) { game.draw(); assert.equal(game.state.phase, 'rule'); }
-  assert.equal(game.state.active.length, 4);
-  game.draw();
+test('しばりは3個までで、確率100%でも4枚目はお題になり、次の人で再び引ける', () => {
+  const game = createGame(() => 0);
+  const enabled = ['rap', 'dakuten', 'question', 'three'];
+  for (let i = 0; i < 3; i++) { game.draw(1, enabled); assert.equal(game.state.phase, 'rule'); }
+  const active = [...game.state.active];
+  assert.equal(active.length, 3);
+  assert.deepEqual(eligibleRules(active, enabled), []);
+  game.draw(1, enabled);
   assert.equal(game.state.phase, 'word');
+  assert.deepEqual(game.state.active, active);
+  game.skip();
+  assert.deepEqual(game.state.active, active);
+  game.pass();
+  game.draw(1, enabled);
+  assert.equal(game.state.phase, 'rule');
+  assert.equal(game.state.active.length, 1);
 });
 
 test('候補がある抽選では、追加カード直後も約10%になる', t => {
@@ -238,9 +247,9 @@ test('無言・重複・単語だけと漢字だけは、引く順序に関係�
 
 test('有効なしばりは重なり、候補が尽きたら必ずお題を引く', () => {
   const game = createGame(() => 0);
-  for (const id of ['rap', 'dakuten', 'kanji', 'three']) game.draw(1, [id]);
-  assert.deepEqual(game.state.active, ['rap', 'dakuten', 'kanji', 'three']);
-  game.draw(1, ['rap', 'dakuten', 'kanji', 'three', 'words', 'silent']);
+  for (const id of ['rap', 'kanji']) game.draw(1, [id]);
+  assert.deepEqual(game.state.active, ['rap', 'kanji']);
+  game.draw(1, ['rap', 'kanji', 'words', 'silent']);
   assert.equal(game.state.phase, 'word');
 });
 
