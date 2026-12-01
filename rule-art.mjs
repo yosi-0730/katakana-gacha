@@ -1,5 +1,5 @@
 const spriteIds = ['rap', 'dakuten', 'words', 'silent', 'story', 'question', 'three', 'kanji'];
-const illustratedIds = ['complaint', 'sales', 'yesno', 'personify', 'sounds', 'negative', 'haiku', 'mother', 'father', 'teacher', 'onee', 'lecture', 'frustrated', 'child', 'ai', 'skit', 'rakugo', 'timeTraveler', 'horror'];
+const illustratedIds = ['complaint', 'sales', 'yesno', 'personify', 'sounds', 'negative', 'haiku', 'mother', 'father', 'teacher', 'onee', 'lecture', 'frustrated', 'child', 'ai', 'skit', null, 'timeTraveler', 'horror'];
 // Generated sheet rows are uneven; crop above each row's captions.
 const illustratedRows = [{ top: 0, height: 250 }, { top: 299, height: 230 }, { top: 581, height: 222 }, { top: 851, height: 222 }, { top: 1124, height: 225 }];
 

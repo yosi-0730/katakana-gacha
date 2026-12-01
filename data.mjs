@@ -23,7 +23,6 @@ export const rules = [
   { id: 'child', title: '小学生に教えるように', mark: '学校', detail: '小学生にも伝わるように、やさしい言葉で説明してね。' },
   { id: 'ai', title: 'AIみたいに', mark: 'AI', detail: 'AIになりきって、妙に丁寧な口調で説明してね。' },
   { id: 'skit', title: '小芝居風に', mark: '芝居', detail: '登場人物のせりふを演じながら説明してね。一人で何役やっても大丈夫。' },
-  { id: 'rakugo', title: '落語風に', mark: '落語', detail: '語りと登場人物の会話を交えて、落語家のように説明してね。' },
   { id: 'timeTraveler', title: '過去から来た人', mark: '過去', detail: '昔から来た人になりきって、初めて見たものとして驚きながら説明してね。' },
   { id: 'horror', title: 'ホラー風に', mark: '怪談', detail: '怖い話を聞かせるように説明してね……。' },
 ];
