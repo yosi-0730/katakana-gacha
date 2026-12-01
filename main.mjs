@@ -133,7 +133,11 @@ async function act(action, replaceCard = false, immediate = false) {
     action();
     if (document.hidden && game.state.phase === 'word') game.state.hidden = true;
     render();
-    if (!immediate) await pause(reducedMotion.matches ? 100 : 320);
+    if (immediate && !reducedMotion.matches) {
+      await $('card').animate([{ opacity: .35 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }).finished;
+    } else if (!immediate) {
+      await pause(reducedMotion.matches ? 100 : 320);
+    }
   } finally {
     $('rule-dock').classList.remove('turning');
     $('rule-dock').inert = false;
