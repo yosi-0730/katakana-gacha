@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#244e43">
+  <title>単語レビュー | カタカナ単語ガチャ</title>
+  <link rel="stylesheet" href="./review.css">
+  <script type="module" src="./review.mjs"></script>
+</head>
+<body>
+  <header>
+    <a href="./">カタカナ単語ガチャ</a>
+    <h1>単語レビュー</h1>
+    <p>いらない単語のチェックを外してください。</p>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="summary"><strong id="counts"></strong><span id="save-status" role="status">この端末に自動保存</span></div>
+      <div class="filters">
+        <label class="search">単語を検索<input id="search" type="search" placeholder="例：ラザニア" autocomplete="off"></label>
+        <label>難易度<select id="level"><option value="all">すべての難易度</option></select></label>
+        <label>表示<select id="filter"><option value="all">すべての単語</option><option value="excluded">外した単語</option><option value="kept">残す単語</option><option value="added">今回追加した単語</option></select></label>
+      </div>
+    </div>
+    <div id="words"></div>
+    <p id="empty" hidden>該当する単語はありません。</p>
+    <section class="result">
+      <h2>レビュー結果を渡す</h2>
+      <p>コピーした結果をチャットに貼ってください。ゲームへの反映は、その結果を確認してから行います。</p>
+      <div class="actions"><button id="copy" type="button">結果をコピー</button><button id="download" type="button" class="secondary">ファイルに保存</button></div>
+      <p id="export-status" role="status"></p>
+      <details><summary>結果のテキストを見る</summary><textarea id="result" readonly aria-label="レビュー結果" rows="10"></textarea></details>
+    </section>
+  </main>
+</body>
+</html>
