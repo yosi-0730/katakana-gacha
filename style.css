@@ -24,6 +24,7 @@ details{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bott
 .card-stack{max-height:440px}
 .rule-dock{position:absolute;top:16px;left:14px;right:14px;z-index:5;padding-bottom:10px;border-bottom:1px solid #27282025}
 .rule-icons{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.rule-dock.turning{visibility:hidden;pointer-events:none}
 .rule-icon{position:relative;min-width:0;height:40px;padding:3px;border:1px solid transparent;border-radius:8px;background:transparent;transition:background .2s,box-shadow .2s}
 .rule-art{display:block;aspect-ratio:1;background-image:url('./assets/rule-icons.png');background-size:400% 200%;background-position:var(--icon-x) var(--icon-y);border-radius:6px}
 .rule-icon .rule-art{width:100%;max-width:32px;margin:auto;filter:grayscale(1);opacity:.35;transition:filter .2s,opacity .2s}

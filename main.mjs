@@ -84,6 +84,7 @@ function render() {
 
 function ruleArtStyle(id) {
   if (id === 'words') return "background-image:url('./assets/words.svg');background-size:100% 100%";
+  if (id === 'story') return "background-image:url('./assets/story-scroll.png');background-size:100% 100%";
   const index = rules.findIndex(item => item.id === id);
   return `--icon-x:${index % 4 / 3 * 100}%;--icon-y:${Math.floor(index / 4) * 100}%`;
 }
@@ -118,6 +119,8 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function act(action, replaceCard = false) {
   if (turning) return;
   turning = true;
+  $('rule-dock').classList.add('turning');
+  $('rule-dock').inert = true;
   inspectRule(null);
   const controls = ['primary', 'card-tap', 'hide', 'skip'];
   for (const id of controls) $(id).disabled = true;
@@ -132,6 +135,8 @@ async function act(action, replaceCard = false) {
     render();
     await pause(reducedMotion.matches ? 100 : 320);
   } finally {
+    $('rule-dock').classList.remove('turning');
+    $('rule-dock').inert = false;
     for (const id of controls) $(id).disabled = false;
     $('search-word').classList.remove('busy');
     turning = false;
